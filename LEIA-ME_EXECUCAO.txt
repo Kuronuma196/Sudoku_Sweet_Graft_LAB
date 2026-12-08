@@ -1,0 +1,7 @@
+EXECUÇÃO AUTOMÁTICA
+
+Windows: dê duplo clique em executar_sudoku.bat.
+PowerShell: execute executar_sudoku.ps1.
+Linux/macOS: execute ./executar_sudoku.sh.
+
+Na primeira execução, o lançador cria uma pasta .sudoku_venv e instala Pillow automaticamente. Nas próximas execuções, ele abre o jogo diretamente. É necessário ter Python 3 instalado; no Windows, o Tkinter já acompanha a instalação oficial do Python.
