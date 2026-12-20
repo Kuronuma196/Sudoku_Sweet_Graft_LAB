@@ -8,12 +8,16 @@ from .interfaces import InterfaceTabuleiro
 class TabuleiroSudoku(InterfaceTabuleiro, Collection):
     """Mantém o tabuleiro, as pistas e resolve por backtracking colorido."""
 
-    def __init__(self):
+    def __init__(self, gerar_solucao_inicial=True):
         self.grade = [[0 for _ in range(9)] for _ in range(9)]
         self.pistas = set()
         self.tentativas = 0
         self.tempo_resolucao = 0.0
-        self._solucao_base = self._criar_grade_completa()
+        self._solucao_base = (
+            self._criar_grade_completa()
+            if gerar_solucao_inicial
+            else [[0 for _ in range(9)] for _ in range(9)]
+        )
 
     def __iter__(self):
         """Itera pelos valores das 81 células."""
