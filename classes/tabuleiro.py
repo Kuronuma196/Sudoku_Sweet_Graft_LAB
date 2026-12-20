@@ -1,11 +1,10 @@
 """Modelo e algoritmo do Sudoku como problema de coloração de grafos."""
 import random
 import time
-from collections.abc import Collection
 from .interfaces import InterfaceTabuleiro
 
 
-class TabuleiroSudoku(InterfaceTabuleiro, Collection):
+class TabuleiroSudoku(InterfaceTabuleiro):
     """Mantém o tabuleiro, as pistas e resolve por backtracking colorido."""
 
     def __init__(self, gerar_solucao_inicial=True):
