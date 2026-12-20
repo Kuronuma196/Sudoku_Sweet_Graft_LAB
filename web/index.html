@@ -153,7 +153,10 @@
     }
     function setBusy(value) {
       busy = value;
-      document.querySelectorAll('button,select,input').forEach(el => el.disabled = value);
+      document.querySelectorAll('button,select,#clueCount').forEach(el => el.disabled = value);
+      document.querySelectorAll('.cell').forEach((el, index) => {
+        el.disabled = value || clues.includes(index);
+      });
     }
     async function newGame() {
       if (busy) return;
