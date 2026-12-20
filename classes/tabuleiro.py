@@ -1,10 +1,11 @@
 """Modelo e algoritmo do Sudoku como problema de coloração de grafos."""
 import random
 import time
+from collections.abc import Collection
 from .interfaces import InterfaceTabuleiro
 
 
-class TabuleiroSudoku(InterfaceTabuleiro):
+class TabuleiroSudoku(InterfaceTabuleiro, Collection):
     """Mantém o tabuleiro, as pistas e resolve por backtracking colorido."""
 
     def __init__(self, gerar_solucao_inicial=True):
@@ -144,8 +145,6 @@ class TabuleiroSudoku(InterfaceTabuleiro):
     def editar(self, linha, coluna, valor):
         """Edita uma célula não-pista no modo manual."""
         if (linha * 9 + coluna) in self.pistas:
-            return False
-        if not (0 <= linha < 9 and 0 <= coluna < 9 and 0 <= valor <= 9):
             return False
         self.grade[linha][coluna] = valor
         return True
