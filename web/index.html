@@ -27,8 +27,8 @@
     .clue-control{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:.86rem;font-weight:650}
     .clue-control input{width:68px;border:1px solid var(--line);border-radius:10px;padding:9px;color:var(--ink);background:#fff}
     .board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;max-width:630px;margin:auto;background:#c88ba6;border:2px solid #b76c8c;border-radius:8px;overflow:hidden}
-    .cell{width:100%;aspect-ratio:1;min-width:0;text-align:center;border:0;border-radius:0;padding:0;background:#fffafd;color:#60304d;font-size:clamp(1rem,3vw,1.55rem);font-weight:650;outline-offset:-2px;box-shadow:none}
-    .cell:focus{outline:2px solid #a66ac4;background:#f6edff;z-index:1}.cell.clue{background:#ffb7d0;color:#7a1747;font-weight:800}.cell:nth-child(3n){border-right:3px solid #c47b9b}.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:3px solid #c47b9b}
+    .cell{width:100%;aspect-ratio:1;min-width:0;text-align:center;border:0;border-radius:0;padding:0;background:#f5eaff;color:#55247d;font-size:clamp(1rem,3vw,1.55rem);font-weight:650;outline-offset:-2px;box-shadow:none}
+    .cell:focus{outline:2px solid #a66ac4;background:#f6edff;z-index:1}.cell.clue{background:#ffb7d0;color:#7a1747;font-weight:800}.cell.revealed{background:#eadcf8;color:#55247d}.cell:nth-child(3n){border-right:3px solid #c47b9b}.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:3px solid #c47b9b}
     .progress-line{height:9px;border-radius:20px;background:#f6e2eb;overflow:hidden;margin-top:15px}.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#e84e7e,#a779cf);transition:width .2s}
     .status{min-height:26px;margin:12px 0 0;color:var(--muted);font-size:.92rem}.status.good{color:var(--good);font-weight:700}.status.error{color:#b52e54;font-weight:700}
     .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.stat{padding:12px;border-radius:14px;background:#fff3f7;border:1px solid #f7d5e1}.stat strong{display:block;font-size:1.25rem;color:#bd3d6b}.stat span{font-size:.78rem;color:var(--muted)}
