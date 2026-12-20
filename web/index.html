@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff1f6">
+  <meta name="description" content="Sudoku Sweet Graph Lab — um desafio de lógica, grafos e diversão.">
+  <title>Sudoku Sweet Graph Lab</title>
+  <style>
+    :root{--ink:#54243d;--muted:#80506a;--pink:#d53667;--pink-soft:#ffe1ec;--purple:#8050a8;--paper:#fffafd;--line:#f2bfd1;--good:#287a58}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(135deg,#fff7fa,#f9efff 55%,#fff2e8)}
+    .shell{width:min(1120px,calc(100% - 28px));margin:24px auto 42px}
+    .hero{position:relative;overflow:hidden;min-height:160px;border:1px solid #f5c5d6;border-radius:26px;padding:30px 190px 24px 30px;background:#ffe5ef url('/assets/fundo_banner.png') center/cover;box-shadow:0 12px 35px #9d45621c}
+    .hero h1{margin:0;color:#c52f62;font-size:clamp(1.55rem,4vw,2.45rem);letter-spacing:.02em}.hero p{margin:9px 0 0;color:var(--muted);font-weight:550}
+    .mascots{position:absolute;right:18px;bottom:10px;display:flex;align-items:end;gap:8px}.mascots img{width:78px;height:92px;object-fit:contain;animation:bob 2.4s ease-in-out infinite}.mascots img+img{width:100px;animation-delay:.35s}
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:18px;margin-top:18px;align-items:start}
+    .panel{background:#ffffffdc;border:1px solid #f3c8d8;border-radius:22px;padding:20px;box-shadow:0 10px 28px #8d3b5b12}
+    .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-bottom:15px}
+    select,button{font:inherit;border-radius:12px;border:1px solid var(--line);padding:10px 13px}
+    select{background:#fff;color:var(--ink);min-width:120px}
+    button{cursor:pointer;font-weight:700;color:#fff;background:linear-gradient(135deg,#e64c7b,#c93d70);border:0;box-shadow:0 4px 10px #cf47752a;transition:transform .15s,filter .15s}
+    button:hover{filter:brightness(1.04);transform:translateY(-1px)}button:disabled{opacity:.55;cursor:wait;transform:none}
+    button.secondary{background:#f3e8fb;color:#6e428c;box-shadow:none;border:1px solid #dfc9ee}
+    button.soft{background:#fff0f5;color:#a52f5d;box-shadow:none;border:1px solid #f3c4d5}
+    .board-wrap{padding:10px;border-radius:18px;background:linear-gradient(135deg,#ffe6ef,#f1e7ff);border:1px solid #f0c5d7}
+    .board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;max-width:630px;margin:auto;background:#c88ba6;border:2px solid #b76c8c;border-radius:8px;overflow:hidden}
+    .cell{width:100%;aspect-ratio:1;min-width:0;text-align:center;border:0;border-radius:0;padding:0;background:#fffafd;color:#60304d;font-size:clamp(1rem,3vw,1.55rem);font-weight:650;outline-offset:-2px;box-shadow:none}
+    .cell:focus{outline:2px solid #a66ac4;background:#f6edff;z-index:1}.cell.clue{background:#ffb7d0;color:#7a1747;font-weight:800}.cell:nth-child(3n){border-right:3px solid #c47b9b}.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:3px solid #c47b9b}
+    .progress-line{height:9px;border-radius:20px;background:#f6e2eb;overflow:hidden;margin-top:15px}.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#e84e7e,#a779cf);transition:width .2s}
+    .status{min-height:26px;margin:12px 0 0;color:var(--muted);font-size:.92rem}.status.good{color:var(--good);font-weight:700}.status.error{color:#b52e54;font-weight:700}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.stat{padding:12px;border-radius:14px;background:#fff3f7;border:1px solid #f7d5e1}.stat strong{display:block;font-size:1.25rem;color:#bd3d6b}.stat span{font-size:.78rem;color:var(--muted)}
+    aside h2{font-size:1.1rem;margin:0 0 10px;color:#bd3d6b}aside p,aside li{font-size:.9rem;line-height:1.55;color:var(--muted)}aside ul{padding-left:19px;margin:10px 0}
+    .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:.8rem}.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}.dot.clue{background:#ffb7d0}.dot.empty{background:#fff;border:1px solid #e9c8d6}
+    details{margin-top:18px;border-top:1px solid #f2d7e1;padding-top:14px}summary{cursor:pointer;font-weight:750;color:#a43c67}details p{margin-bottom:0}
+    footer{text-align:center;color:#9a7185;font-size:.78rem;margin:18px 0}
+    @media(max-width:780px){.layout{grid-template-columns:1fr}.hero{padding-right:125px;min-height:145px}.mascots{right:8px}.mascots img{width:55px;height:72px}.mascots img+img{width:65px}.panel{padding:14px}.toolbar button{flex:1}.toolbar select{flex:1}}
+    @media(max-width:420px){.shell{width:calc(100% - 16px);margin-top:8px}.hero{padding:20px 100px 18px 18px}.hero p{font-size:.82rem}.mascots img{width:42px;height:60px}.mascots img+img{width:48px}.cell{font-size:1rem}.board-wrap{padding:5px}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <h1>SUDOKU SWEET GRAPH LAB</h1>
+      <p>Desafio lógico · coloração de grafos · uma aventura doce</p>
+      <div class="mascots" aria-hidden="true">
+        <img src="/assets/mascote_sprite.png" alt="">
+        <img src="/assets/personagens_sprite.png" alt="">
+      </div>
+    </header>
+
+    <div class="layout">
+      <section class="panel" aria-label="Jogo de Sudoku">
+        <div class="toolbar">
+          <select id="difficulty" aria-label="Dificuldade">
+            <option value="40">Fácil</option><option value="30" selected>Médio</option>
+            <option value="22">Difícil</option><option value="17">Desafio</option>
+          </select>
+          <button id="newBtn">✦ Novo jogo</button>
+          <button id="solveBtn" class="secondary">★ Resolver</button>
+          <button id="hintBtn" class="soft">♡ Dica</button>
+          <button id="clearBtn" class="secondary">↺ Limpar</button>
+          <button id="checkBtn" class="secondary">✓ Verificar</button>
+        </div>
+        <div class="board-wrap"><div id="board" class="board" aria-label="Tabuleiro 9 por 9"></div></div>
+        <div class="legend"><span><i class="dot clue"></i>Pistas originais</span><span><i class="dot empty"></i>Suas respostas</span></div>
+        <div class="progress-line"><div id="progress" class="progress-fill"></div></div>
+        <p id="status" class="status" role="status" aria-live="polite">Preparando seu tabuleiro...</p>
+        <div class="stats">
+          <div class="stat"><strong id="moves">0</strong><span>Movimentos</span></div>
+          <div class="stat"><strong id="filled">0/81</strong><span>Células preenchidas</span></div>
+          <div class="stat"><strong id="attempts">0</strong><span>Tentativas do algoritmo</span></div>
+          <div class="stat"><strong id="elapsed">0 ms</strong><span>Tempo de resolução</span></div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <h2>Como funciona?</h2>
+        <p>O tabuleiro é modelado como um grafo com 81 vértices. Cada célula se conecta às demais da mesma linha, coluna e região 3×3.</p>
+        <p>Os números de 1 a 9 representam as nove cores. Vértices adjacentes não podem compartilhar a mesma cor.</p>
+        <ul><li>Geração de tabuleiros válidos.</li><li>Backtracking com heurística MRV.</li><li>Dicas, edição e validação.</li><li>Resolução demonstrável pelo algoritmo.</li></ul>
+        <details><summary>Créditos e identidade visual</summary><p>Personagens, mascotes e identidade visual originais do projeto acadêmico. Código e integração: Carlos Eduardo Kuronuma.</p></details>
+      </aside>
+    </div>
+    <footer>Sudoku Sweet Graph Lab · Projeto acadêmico · Desktop + Web</footer>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const sounds = {
+      click: new Audio('/assets/click.wav'),
+      success: new Audio('/assets/success.wav'),
+      error: new Audio('/assets/error.wav')
+    };
+    let board = Array.from({length:9}, () => Array(9).fill(0));
+    let clues = [];
+    let moves = 0;
+    let busy = false;
+
+    function play(name) {
+      try { sounds[name].currentTime = 0; sounds[name].play().catch(() => {}); } catch (_) {}
+    }
+    function setStatus(message, type='') {
+      $('status').textContent = message;
+      $('status').className = 'status ' + type;
+    }
+    function stats(attempts=0, elapsed=0) {
+      const filled = board.flat().filter(Boolean).length;
+      $('moves').textContent = moves;
+      $('filled').textContent = filled + '/81';
+      $('progress').style.width = (filled / 81 * 100) + '%';
+      $('attempts').textContent = attempts;
+      $('elapsed').textContent = elapsed + ' ms';
+    }
+    function render() {
+      const root = $('board');
+      root.innerHTML = '';
+      for (let r=0; r<9; r++) for (let c=0; c<9; c++) {
+        const i = r*9+c, input = document.createElement('input');
+        input.className = 'cell' + (clues.includes(i) ? ' clue' : '');
+        input.type = 'text'; input.inputMode = 'numeric'; input.maxLength = 1;
+        input.autocomplete = 'off'; input.setAttribute('aria-label', 'Linha '+(r+1)+', coluna '+(c+1));
+        input.value = board[r][c] || '';
+        input.disabled = clues.includes(i);
+        input.dataset.row = r; input.dataset.col = c;
+        input.addEventListener('input', onEdit);
+        root.appendChild(input);
+      }
+      stats();
+    }
+    function onEdit(event) {
+      const input = event.target, r = Number(input.dataset.row), c = Number(input.dataset.col);
+      const value = input.value.replace(/[^1-9]/g, '').slice(0,1);
+      input.value = value;
+      board[r][c] = value ? Number(value) : 0;
+      moves++;
+      stats();
+      play('click');
+    }
+    async function api(path, payload={}) {
+      const response = await fetch('/api/' + path, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || 'Não foi possível concluir a operação.');
+      return data;
+    }
+    function setBusy(value) {
+      busy = value;
+      document.querySelectorAll('button,select').forEach(el => el.disabled = value);
+    }
+    async function newGame() {
+      if (busy) return;
+      setBusy(true); setStatus('Gerando um tabuleiro com solução garantida...');
+      try {
+        const data = await api('new', {clues:Number($('difficulty').value)});
+        board = data.board; clues = data.clues; moves = 0;
+        render(); setStatus('Novo desafio pronto. Boa partida!');
+        play('success');
+      } catch (error) { setStatus(error.message, 'error'); play('error'); }
+      finally { setBusy(false); }
+    }
+    async function solve() {
+      if (busy) return;
+      setBusy(true); setStatus('O algoritmo está procurando uma coloração válida...');
+      try {
+        const data = await api('solve', {board, clues});
+        board = data.board; moves++;
+        render(); stats(data.attempts, data.elapsed_ms);
+        setStatus('Sudoku resolvido! A solução respeita linhas, colunas e regiões.', 'good');
+        play('success');
+      } catch (error) { setStatus(error.message, 'error'); play('error'); }
+      finally { setBusy(false); }
+    }
+    async function hint() {
+      if (busy) return;
+      setBusy(true); setStatus('Procurando uma dica segura...');
+      try {
+        const data = await api('hint', {board, clues});
+        board = data.board;
+        moves++;
+        render(); stats(data.attempts, data.elapsed_ms);
+        setStatus('Dica: linha ' + (data.hint.row+1) + ', coluna ' + (data.hint.column+1) + '.', 'good');
+        play('success');
+      } catch (error) { setStatus(error.message, 'error'); play('error'); }
+      finally { setBusy(false); }
+    }
+    async function validate() {
+      if (busy) return;
+      setBusy(true);
+      try {
+        const data = await api('validate', {board, clues});
+        if (data.valid) { setStatus('Perfeito! Tabuleiro completo e válido.', 'good'); play('success'); }
+        else if (!data.complete) { setStatus('Ainda faltam células. Continue preenchendo o tabuleiro.'); }
+        else { setStatus('Há conflitos. Revise linhas, colunas e regiões 3×3.', 'error'); play('error'); }
+      } catch (error) { setStatus(error.message, 'error'); }
+      finally { setBusy(false); }
+    }
+    function clearEntries() {
+      if (busy) return;
+      for (let i=0;i<81;i++) if (!clues.includes(i)) {
+        const r=Math.floor(i/9), c=i%9; board[r][c]=0;
+      }
+      moves=0; render(); setStatus('Respostas apagadas. As pistas originais foram preservadas.');
+      play('click');
+    }
+    $('newBtn').addEventListener('click', newGame);
+    $('solveBtn').addEventListener('click', solve);
+    $('hintBtn').addEventListener('click', hint);
+    $('clearBtn').addEventListener('click', clearEntries);
+    $('checkBtn').addEventListener('click', validate);
+    newGame();
+  </script>
+</body>
+</html>
