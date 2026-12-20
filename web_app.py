@@ -58,6 +58,31 @@ def _payload(engine: TabuleiroSudoku) -> dict:
     }
 
 
+def _has_conflicts(board: list[list[int]]) -> bool:
+    """Detecta números repetidos em linhas, colunas e regiões 3×3."""
+    for row in board:
+        values = [value for value in row if value]
+        if len(values) != len(set(values)):
+            return True
+
+    for column in range(9):
+        values = [board[row][column] for row in range(9) if board[row][column]]
+        if len(values) != len(set(values)):
+            return True
+
+    for box_row in range(0, 9, 3):
+        for box_column in range(0, 9, 3):
+            values = [
+                board[row][column]
+                for row in range(box_row, box_row + 3)
+                for column in range(box_column, box_column + 3)
+                if board[row][column]
+            ]
+            if len(values) != len(set(values)):
+                return True
+    return False
+
+
 @app.get("/", include_in_schema=False)
 def home():
     return FileResponse(WEB_DIR / "index.html")
@@ -78,6 +103,8 @@ def new_game(request: NewGameRequest):
 @app.post("/api/solve")
 def solve_game(request: GameRequest):
     engine = _engine(request.board, request.clues)
+    if _has_conflicts(engine.grade):
+        raise HTTPException(status_code=422, detail="Há números repetidos em uma linha, coluna ou região 3×3.")
     if not engine.resolver():
         raise HTTPException(status_code=422, detail="O tabuleiro contém conflitos ou não possui solução.")
     return _payload(engine)
@@ -86,16 +113,23 @@ def solve_game(request: GameRequest):
 @app.post("/api/hint")
 def give_hint(request: GameRequest):
     engine = _engine(request.board, request.clues)
+    if _has_conflicts(engine.grade):
+        raise HTTPException(status_code=422, detail="Há números repetidos em uma linha, coluna ou região 3×3.")
     if not engine.resolver():
         raise HTTPException(status_code=422, detail="Não foi possível encontrar uma solução para este tabuleiro.")
 
     for position in range(81):
         row, column = divmod(position, 9)
         if position not in engine.pistas and request.board[row][column] == 0:
-            engine.grade[row][column] = engine.grade[row][column]
+            value = engine.grade[row][column]
+            updated_board = [line[:] for line in request.board]
+            updated_board[row][column] = value
             return {
-                **_payload(engine),
-                "hint": {"row": row, "column": column, "value": engine.grade[row][column]},
+                "board": updated_board,
+                "clues": sorted(engine.pistas),
+                "attempts": engine.tentativas,
+                "elapsed_ms": round(engine.tempo_resolucao * 1000, 3),
+                "hint": {"row": row, "column": column, "value": value},
             }
 
     raise HTTPException(status_code=409, detail="Não há células vazias para receber uma dica.")
@@ -105,4 +139,5 @@ def give_hint(request: GameRequest):
 def validate_game(request: GameRequest):
     engine = _engine(request.board, request.clues)
     complete = all(value != 0 for row in engine.grade for value in row)
-    return {"complete": complete, "valid": complete and engine.validar()}
+    conflicts = _has_conflicts(engine.grade)
+    return {"complete": complete, "valid": complete and not conflicts and engine.validar(), "conflicts": conflicts}
