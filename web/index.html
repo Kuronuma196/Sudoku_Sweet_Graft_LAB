@@ -23,7 +23,9 @@
     button:hover{filter:brightness(1.04);transform:translateY(-1px)}button:disabled{opacity:.55;cursor:wait;transform:none}
     button.secondary{background:#f3e8fb;color:#6e428c;box-shadow:none;border:1px solid #dfc9ee}
     button.soft{background:#fff0f5;color:#a52f5d;box-shadow:none;border:1px solid #f3c4d5}
-    .board-wrap{padding:10px;border-radius:18px;background:linear-gradient(135deg,#ffe6ef,#f1e7ff);border:1px solid #f0c5d7}
+    .board-wrap{padding:10px;border-radius:18px;background:#ffe6ef url('/assets/fundo_tabuleiro_suave.png') center/cover;border:1px solid #f0c5d7}
+    .clue-control{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:.86rem;font-weight:650}
+    .clue-control input{width:68px;border:1px solid var(--line);border-radius:10px;padding:9px;color:var(--ink);background:#fff}
     .board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;max-width:630px;margin:auto;background:#c88ba6;border:2px solid #b76c8c;border-radius:8px;overflow:hidden}
     .cell{width:100%;aspect-ratio:1;min-width:0;text-align:center;border:0;border-radius:0;padding:0;background:#fffafd;color:#60304d;font-size:clamp(1rem,3vw,1.55rem);font-weight:650;outline-offset:-2px;box-shadow:none}
     .cell:focus{outline:2px solid #a66ac4;background:#f6edff;z-index:1}.cell.clue{background:#ffb7d0;color:#7a1747;font-weight:800}.cell:nth-child(3n){border-right:3px solid #c47b9b}.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:3px solid #c47b9b}
@@ -56,11 +58,13 @@
             <option value="40">Fácil</option><option value="30" selected>Médio</option>
             <option value="22">Difícil</option><option value="17">Desafio</option>
           </select>
-          <button id="newBtn">✦ Novo jogo</button>
+          <label class="clue-control" for="clueCount">Pistas <input id="clueCount" type="number" min="17" max="81" value="30"></label>
+          <button id="newBtn">✦ Gerar</button>
           <button id="solveBtn" class="secondary">★ Resolver</button>
           <button id="hintBtn" class="soft">♡ Dica</button>
           <button id="clearBtn" class="secondary">↺ Limpar</button>
           <button id="checkBtn" class="secondary">✓ Verificar</button>
+          <button id="soundBtn" class="secondary" aria-pressed="true">♫ Som: ON</button>
         </div>
         <div class="board-wrap"><div id="board" class="board" aria-label="Tabuleiro 9 por 9"></div></div>
         <div class="legend"><span><i class="dot clue"></i>Pistas originais</span><span><i class="dot empty"></i>Suas respostas</span></div>
@@ -96,8 +100,10 @@
     let clues = [];
     let moves = 0;
     let busy = false;
+    let soundEnabled = true;
 
     function play(name) {
+      if (!soundEnabled) return;
       try { sounds[name].currentTime = 0; sounds[name].play().catch(() => {}); } catch (_) {}
     }
     function setStatus(message, type='') {
@@ -147,13 +153,17 @@
     }
     function setBusy(value) {
       busy = value;
-      document.querySelectorAll('button,select').forEach(el => el.disabled = value);
+      document.querySelectorAll('button,select,input').forEach(el => el.disabled = value);
     }
     async function newGame() {
       if (busy) return;
       setBusy(true); setStatus('Gerando um tabuleiro com solução garantida...');
       try {
-        const data = await api('new', {clues:Number($('difficulty').value)});
+        const cluesCount = Number($('clueCount').value);
+        if (!Number.isInteger(cluesCount) || cluesCount < 17 || cluesCount > 81) {
+          throw new Error('Informe uma quantidade de pistas entre 17 e 81.');
+        }
+        const data = await api('new', {clues:cluesCount});
         board = data.board; clues = data.clues; moves = 0;
         render(); setStatus('Novo desafio pronto. Boa partida!');
         play('success');
@@ -165,9 +175,26 @@
       setBusy(true); setStatus('O algoritmo está procurando uma coloração válida...');
       try {
         const data = await api('solve', {board, clues});
-        board = data.board; moves++;
-        render(); stats(data.attempts, data.elapsed_ms);
-        setStatus('Sudoku resolvido! A solução respeita linhas, colunas e regiões.', 'good');
+        const solution = data.board;
+        const pending = [];
+        for (let i=0;i<81;i++) {
+          const row=Math.floor(i/9), column=i%9;
+          if (!clues.includes(i) && board[row][column] === 0) {
+            pending.push({row,column,value:solution[row][column]});
+          }
+        }
+        stats(data.attempts, data.elapsed_ms);
+        setStatus('Coloração em andamento… revelando a solução.');
+        for (let i=0;i<pending.length;i++) {
+          const cell=pending[i]; board[cell.row][cell.column]=cell.value;
+          const input=$('board').children[cell.row*9+cell.column];
+          input.value=cell.value; input.classList.add('revealed');
+          $('progress').style.width=(board.flat().filter(Boolean).length/81*100)+'%';
+          await new Promise(resolve => setTimeout(resolve, 28));
+        }
+        moves++;
+        stats(data.attempts, data.elapsed_ms);
+        setStatus('Resolvido! A solução respeita linhas, colunas e regiões.', 'good');
         play('success');
       } catch (error) { setStatus(error.message, 'error'); play('error'); }
       finally { setBusy(false); }
@@ -209,6 +236,20 @@
     $('hintBtn').addEventListener('click', hint);
     $('clearBtn').addEventListener('click', clearEntries);
     $('checkBtn').addEventListener('click', validate);
+    $('soundBtn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      $('soundBtn').textContent = soundEnabled ? '♫ Som: ON' : '♫ Som: OFF';
+      $('soundBtn').setAttribute('aria-pressed', String(soundEnabled));
+      setStatus(soundEnabled ? 'Efeitos sonoros ativados.' : 'Efeitos sonoros desativados.');
+      if (soundEnabled) play('click');
+    });
+    $('difficulty').addEventListener('change', () => {
+      $('clueCount').value = $('difficulty').value;
+    });
+    $('clueCount').addEventListener('input', () => {
+      const matching = [...$('difficulty').options].find(option => option.value === $('clueCount').value);
+      if (matching) $('difficulty').value = matching.value;
+    });
     newGame();
   </script>
 </body>
